@@ -415,6 +415,124 @@ function openSetup() {
 
 // ==================== OPTN MENU ====================
 function openOptn() {
+  // Context-aware OPTN inside active modes (100% keypad-driven, no screen clicks needed!)
+  if (state.overlay) {
+    const t = state.overlay.type;
+    if (t === 'MATRIX') {
+      const ops = [
+        { label: '1: MatA + MatB', op: 'add' },
+        { label: '2: MatA − MatB', op: 'sub' },
+        { label: '3: MatA × MatB', op: 'mul' },
+        { label: '4: Det(MatA)', op: 'det' },
+        { label: '5: Trn(MatA)', op: 'trn' },
+        { label: '6: MatA⁻¹ (Nghịch đảo)', op: 'inv' }
+      ];
+      const matAVal = $('matAIn')?.value;
+      const matBVal = $('matBIn')?.value;
+      if (matAVal) state.matA = matAVal.split(';').map(r => r.trim().split(/[\s,]+/).map(Number));
+      if (matBVal) state.matB = matBVal.split(';').map(r => r.trim().split(/[\s,]+/).map(Number));
+      showOverlay(`
+        <div class="ov-title"><span>OPTN: MA TRẬN (1–6)</span><span>AC: Quay lại</span></div>
+        <div class="ov-list">${ops.map((o, i) => `<div class="ov-item ${i === 0 ? 'selected' : ''}" data-op="${o.op}">${o.label}</div>`).join('')}</div>
+      `, 'OPTN_SUB');
+      lcdOverlay.querySelectorAll('.ov-item').forEach(el => {
+        el.addEventListener('click', () => {
+          openMatrixUI();
+          lcdOverlay.querySelector(`[data-op="${el.dataset.op}"]`)?.click();
+        });
+      });
+      return;
+    }
+    if (t === 'VECTOR') {
+      const ops = [
+        { label: '1: VctA · VctB (Vô hướng)', op: 'dot' },
+        { label: '2: VctA × VctB (Có hướng)', op: 'cross' },
+        { label: '3: |VctA|, |VctB| (Độ dài)', op: 'norm' },
+        { label: '4: ∠(VctA, VctB) (Góc)', op: 'angle' }
+      ];
+      const aVal = $('vctAIn')?.value, bVal = $('vctBIn')?.value;
+      if (aVal) state.vctA = aVal.trim().split(/[\s,]+/).map(Number);
+      if (bVal) state.vctB = bVal.trim().split(/[\s,]+/).map(Number);
+      showOverlay(`
+        <div class="ov-title"><span>OPTN: VÉC-TƠ (1–4)</span></div>
+        <div class="ov-list">${ops.map((o, i) => `<div class="ov-item ${i === 0 ? 'selected' : ''}" data-op="${o.op}">${o.label}</div>`).join('')}</div>
+      `, 'OPTN_SUB');
+      lcdOverlay.querySelectorAll('.ov-item').forEach(el => {
+        el.addEventListener('click', () => {
+          openVectorUI();
+          lcdOverlay.querySelector(`[data-op="${el.dataset.op}"]`)?.click();
+        });
+      });
+      return;
+    }
+    if (t === 'DIST') {
+      const opts = [
+        { label: '1: Normal CD (Lower,Upper,σ,μ)', val: 'ncd', def: '-1, 1, 1, 0' },
+        { label: '2: Normal PD (x, σ, μ)', val: 'npd', def: '0, 1, 0' },
+        { label: '3: Binomial PD (k, n, p)', val: 'bpd', def: '2, 4, 0.5' },
+        { label: '4: Poisson PD (k, λ)', val: 'ppd', def: '2, 3' }
+      ];
+      showOverlay(`
+        <div class="ov-title"><span>OPTN: CHỌN PHÂN PHỐI (1–4)</span></div>
+        <div class="ov-list">${opts.map((o, i) => `<div class="ov-item ${i === 0 ? 'selected' : ''}" data-i="${i}">${o.label}</div>`).join('')}</div>
+      `, 'OPTN_SUB');
+      lcdOverlay.querySelectorAll('.ov-item').forEach(el => {
+        el.addEventListener('click', () => {
+          const o = opts[Number(el.dataset.i)];
+          openDistUI();
+          $('distType').value = o.val;
+          $('distArgs').value = o.def;
+        });
+      });
+      return;
+    }
+    if (t === 'INEQ') {
+      const ops = [
+        { label: '1: P(x) > 0', val: '>' },
+        { label: '2: P(x) < 0', val: '<' },
+        { label: '3: P(x) ≥ 0', val: '>=' },
+        { label: '4: P(x) ≤ 0', val: '<=' }
+      ];
+      const curC = $('ineqC')?.value || '1, -3, 2';
+      showOverlay(`
+        <div class="ov-title"><span>OPTN: CHỌN DẤU BẤT PT (1–4)</span></div>
+        <div class="ov-list">${ops.map((o, i) => `<div class="ov-item ${i === 0 ? 'selected' : ''}" data-v="${o.val}">${o.label}</div>`).join('')}</div>
+      `, 'OPTN_SUB');
+      lcdOverlay.querySelectorAll('.ov-item').forEach(el => {
+        el.addEventListener('click', () => {
+          openIneqUI();
+          $('ineqC').value = curC;
+          $('ineqOp').value = el.dataset.v;
+          $('ineqSolve').click();
+        });
+      });
+      return;
+    }
+    if (t === 'RATIO') {
+      const curA = $('ratA')?.value || '3', curB = $('ratB')?.value || '4', curD = $('ratD')?.value || '12';
+      showOverlay(`
+        <div class="ov-title"><span>OPTN: DẠNG TỈ LỆ THỨC (1–2)</span></div>
+        <div class="ov-list">
+          <div class="ov-item selected" data-v="x">1: A : B = X : D</div>
+          <div class="ov-item" data-v="c">2: A : B = C : X</div>
+        </div>
+      `, 'OPTN_SUB');
+      lcdOverlay.querySelectorAll('.ov-item').forEach(el => {
+        el.addEventListener('click', () => {
+          openRatioUI();
+          $('ratType').value = el.dataset.v;
+          $('ratA').value = curA; $('ratB').value = curB; $('ratD').value = curD;
+          $('ratRun').click();
+        });
+      });
+      return;
+    }
+    if (t === 'EQN_SIM' || t === 'EQN_POLY') {
+      openEqnMenu();
+      return;
+    }
+  }
+
   const items = state.mode === 'CMPLX'
     ? [
         { label: '1: Arg (Góc pha)', ins: 'arg(' },
@@ -432,7 +550,7 @@ function openOptn() {
   showOverlay(`
     <div class="ov-title"><span>OPTN</span><span>AC: Đóng</span></div>
     <div class="ov-list">
-      ${items.map((it, idx) => `<div class="ov-item" data-idx="${idx}">${it.label}</div>`).join('')}
+      ${items.map((it, idx) => `<div class="ov-item ${idx === 0 ? 'selected' : ''}" data-idx="${idx}">${it.label}</div>`).join('')}
     </div>
   `, 'OPTN');
 
@@ -816,9 +934,25 @@ function openSheetUI() {
   }
   table += '</table>';
   showOverlay(`
-    <div class="ov-title"><span>BẢNG TÍNH (SHEET)</span><button class="ov-btn" id="sheetEval">Tính (=)</button></div>
+    <div class="ov-title">
+      <span>BẢNG TÍNH (SHEET)</span>
+      <span style="display:flex;gap:3px">
+        <button class="ov-btn sec" id="sheetInsEq" title="Nhập dấu = cho công thức">Chèn =</button>
+        <button class="ov-btn" id="sheetEval">Tính (=)</button>
+      </span>
+    </div>
     ${table}
   `, 'SHEET');
+
+  $('sheetInsEq').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (activeOverlayInput) {
+      if (!activeOverlayInput.value.startsWith('=')) {
+        activeOverlayInput.value = '=' + activeOverlayInput.value;
+      }
+      activeOverlayInput.focus();
+    }
+  });
 
   $('sheetEval').addEventListener('click', () => {
     const raw = {};
@@ -1219,10 +1353,14 @@ function handleKey(key) {
   state.shift = false;
   state.alpha = false;
 
-  // MENU / SETUP always accessible
+  // MENU / SETUP / OPTN always accessible via hardware keypad!
   if (key === 'MENU') {
     if (isShift) openSetup();
     else openMenu();
+    return;
+  }
+  if (key === 'OPTN') {
+    openOptn();
     return;
   }
 
@@ -1248,6 +1386,7 @@ function handleKey(key) {
       return;
     }
     state.stoMode = false;
+    state.showPolar = false;
     state.expr = ''; state.cursor = 0; state.justEvaluated = false;
     state.lastResult = 0; state.lastResultExact = null;
     renderAll();
@@ -1320,30 +1459,81 @@ function handleKey(key) {
       return;
     }
 
-    // Numbered list menus (SETUP, OPTN, HYP, EQN, RESET, CONST, CONV)
-    if (/^[1-9]$/.test(key) && !activeOverlayInput) {
-      const items = lcdOverlay.querySelectorAll('.ov-item');
-      const target = items[Number(key) - 1];
-      if (target) { target.click(); return; }
+    // Numbered list menus (SETUP, OPTN, OPTN_SUB, HYP, EQN, RESET, CONST, CONV, RECALL)
+    if (!activeOverlayInput) {
+      const items = [...lcdOverlay.querySelectorAll('.ov-item')];
+      if (items.length > 0) {
+        if (/^[1-9]$/.test(key)) {
+          const target = items[Number(key) - 1];
+          if (target) { target.click(); return; }
+        }
+        let idx = items.findIndex(it => it.classList.contains('selected'));
+        if (idx < 0) idx = 0;
+        if (key === 'DOWN') {
+          idx = (idx + 1) % items.length;
+          items.forEach((it, i) => it.classList.toggle('selected', i === idx));
+          items[idx].scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        if (key === 'UP') {
+          idx = (idx - 1 + items.length) % items.length;
+          items.forEach((it, i) => it.classList.toggle('selected', i === idx));
+          items[idx].scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        if (key === 'EQ') {
+          items[idx].click();
+          return;
+        }
+      }
+      return;
     }
+
     // Press '=' to trigger the primary action button inside any mode overlay
     if (key === 'EQ') {
+      if (state.overlay.type === 'STAT') {
+        const hasY = ($('statY')?.value || '').trim().length > 0;
+        (hasY ? $('stat2Btn') : $('stat1Btn'))?.click();
+        return;
+      }
       const primaryBtn = lcdOverlay.querySelector(
         '#distRun, #simSolve, #polySolve, #ineqSolve, #ratRun, #tblRun, #baseApply, #sheetEval, #calcGo, #solveGo, #stat1Btn, .ov-btn:not(.sec)'
       );
       if (primaryBtn) { primaryBtn.click(); return; }
     }
-    // Navigate between input fields with UP / DOWN D-pad
+
+    // Cycle <select> dropdowns with LEFT/RIGHT in DIST, INEQ, RATIO (no screen click needed!)
+    const sel = lcdOverlay.querySelector('select.ov-input');
+    if (sel && (key === 'LEFT' || key === 'RIGHT') && ['DIST', 'INEQ', 'RATIO'].includes(state.overlay.type)) {
+      const dir = key === 'RIGHT' ? 1 : -1;
+      sel.selectedIndex = (sel.selectedIndex + dir + sel.options.length) % sel.options.length;
+      sel.dispatchEvent(new Event('change'));
+      return;
+    }
+
+    // Navigate between input fields with D-pad (4-way for SHEET/EQN/RATIO, UP/DOWN for all forms)
     const inputs = [...lcdOverlay.querySelectorAll('input.ov-input')];
-    if (inputs.length > 0 && (key === 'UP' || key === 'DOWN')) {
+    if (inputs.length > 0 && ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(key)) {
       const curIdx = Math.max(0, inputs.indexOf(activeOverlayInput));
-      const nextIdx = key === 'DOWN' ? (curIdx + 1) % inputs.length : (curIdx - 1 + inputs.length) % inputs.length;
+      let nextIdx = curIdx;
+      if (state.overlay.type === 'SHEET') {
+        const cols = 3;
+        if (key === 'RIGHT') nextIdx = (curIdx + 1) % inputs.length;
+        else if (key === 'LEFT') nextIdx = (curIdx - 1 + inputs.length) % inputs.length;
+        else if (key === 'DOWN') nextIdx = (curIdx + cols) % inputs.length;
+        else if (key === 'UP') nextIdx = (curIdx - cols + inputs.length) % inputs.length;
+      } else if (key === 'DOWN' || key === 'RIGHT') {
+        nextIdx = (curIdx + 1) % inputs.length;
+      } else if (key === 'UP' || key === 'LEFT') {
+        nextIdx = (curIdx - 1 + inputs.length) % inputs.length;
+      }
       activeOverlayInput = inputs[nextIdx];
       activeOverlayInput.focus();
       activeOverlayInput.select();
       return;
     }
-    // Type into the active input using the calculator's own keypad!
+
+    // Type into the active input using ALL relevant Casio hardware keys!
     if (activeOverlayInput) {
       const inp = activeOverlayInput;
       if (key === 'DEL') {
@@ -1351,13 +1541,17 @@ function handleKey(key) {
         inp.dispatchEvent(new Event('input'));
         return;
       }
-      const alphaLetters = { NEG: 'A', DMS: 'B', INV: 'C', SIN: 'D', COS: 'E', TAN: 'F' };
+      const alphaMap = { NEG: 'A', DMS: 'B', INV: 'C', SIN: 'D', COS: 'E', TAN: 'F', CALC: '=', INT: ';', EXP: 'e' };
+      const shiftMap = { RPAREN: ',', EXP: 'pi', SQRT: 'cbrt(', SQ: '^3', LOGB: '10^(', LN: 'exp(', SIN: 'asin(', COS: 'acos(', TAN: 'atan(' };
       const keyCharMap = {
         '0': '0', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
-        DOT: '.', NEG: isAlpha ? 'A' : '-', SUB: '-', ADD: '+', MUL: '*', DIV: '/',
-        LPAREN: '(', RPAREN: isShift ? ',' : ')', VARX: 'x', POW: '^'
+        DOT: '.', NEG: '-', SUB: '-', ADD: '+', MUL: '*', DIV: '/',
+        LPAREN: '(', RPAREN: ')', VARX: 'x', POW: '^', SQ: '^2',
+        SQRT: 'sqrt(', LN: 'ln(', LOGB: 'log(', SIN: 'sin(', COS: 'cos(', TAN: 'tan('
       };
-      const ch = isAlpha && alphaLetters[key] ? alphaLetters[key] : keyCharMap[key];
+      const ch = (isAlpha && alphaMap[key]) ? alphaMap[key]
+        : (isShift && shiftMap[key]) ? shiftMap[key]
+        : keyCharMap[key];
       if (ch !== undefined) {
         if (inp.value === '0' && /^[0-9]$/.test(ch)) inp.value = ch;
         else inp.value += ch;
