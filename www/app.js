@@ -649,7 +649,7 @@ function openMatrixUI(resultText = '') {
         <button class="ov-btn sec" data-op="trn">Trn(A)</button>
         <button class="ov-btn sec" data-op="inv">A⁻¹</button>
       </div>
-      <div id="matOut" style="font-size:11px;font-weight:700">${resultText}</div>
+      <div id="matOut" style="font-size:11px;font-weight:700;margin-top:2px"></div>
     </div>
   `, 'MATRIX');
 
@@ -661,15 +661,20 @@ function openMatrixUI(resultText = '') {
         state.matB = parseMat($('matBIn').value);
         const op = btn.dataset.op;
         let out = '';
-        if (op === 'add') out = fmtMat(matAdd(state.matA, state.matB, 1));
-        else if (op === 'sub') out = fmtMat(matAdd(state.matA, state.matB, -1));
-        else if (op === 'mul') out = fmtMat(matMul(state.matA, state.matB));
+        if (op === 'add') out = `A+B =<br>${fmtMat(matAdd(state.matA, state.matB, 1))}`;
+        else if (op === 'sub') out = `A−B =<br>${fmtMat(matAdd(state.matA, state.matB, -1))}`;
+        else if (op === 'mul') out = `A×B =<br>${fmtMat(matMul(state.matA, state.matB))}`;
         else if (op === 'det') out = `Det(A) = ${formatDecimal(matDet(state.matA))}`;
-        else if (op === 'trn') out = fmtMat(matTranspose(state.matA));
-        else if (op === 'inv') out = fmtMat(matInv(state.matA));
-        $('matOut').innerHTML = out;
+        else if (op === 'trn') out = `Trn(A) =<br>${fmtMat(matTranspose(state.matA))}`;
+        else if (op === 'inv') out = `A⁻¹ =<br>${fmtMat(matInv(state.matA))}`;
+        const outEl = $('matOut');
+        outEl.style.borderTop = '1px dashed #172017';
+        outEl.style.paddingTop = '3px';
+        outEl.innerHTML = out;
+        lcdOverlay.scrollTop = lcdOverlay.scrollHeight;
       } catch (e) {
         $('matOut').textContent = e.message;
+        lcdOverlay.scrollTop = lcdOverlay.scrollHeight;
       }
     });
   });
@@ -976,15 +981,16 @@ function openPolyEqn(deg) {
       const res = solvePolynomial(coeffs);
       let html = res.roots.map((r, i) => {
         if (Math.abs(r.im) < 1e-8) {
-          const ex = toExactDisplay(r.re);
-          return `x<sub>${i + 1}</sub> = ${ex ? ex.html : formatDecimal(r.re)}`;
+          const ex = toExactDisplay(r.re, state.numFmt.digitSep !== false);
+          return `x<sub>${i + 1}</sub>=${ex ? ex.html : formatDecimal(r.re)}`;
         }
-        return `x<sub>${i + 1}</sub> = ${r.format(state.numFmt)}`;
-      }).join('<br>');
+        return `x<sub>${i + 1}</sub>=${r.format(state.numFmt)}`;
+      }).join(' &nbsp;|&nbsp; ');
       if (res.extremum) {
         html += `<br><span style="font-size:10px;font-weight:600">${res.extremum.type}: x = ${formatDecimal(res.extremum.x)}, y = ${formatDecimal(res.extremum.y)}</span>`;
       }
       $('polyOut').innerHTML = html;
+      lcdOverlay.scrollTop = lcdOverlay.scrollHeight;
     } catch (e) { $('polyOut').textContent = e.message; }
   });
 }
