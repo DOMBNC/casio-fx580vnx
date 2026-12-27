@@ -21,7 +21,9 @@ jobs:
       - run: npx cap sync android
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: casio-fx580vnx-android-apk
@@ -36,6 +38,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx cap sync ios
+      - name: Pin compatible capacitor-swift-pm tag
+        run: sed -i '' 's/exact: "9\.[^"]*"/exact: "8.7.2"/' ios/App/CapApp-SPM/Package.swift
       - name: Build Unsigned IPA (for AltStore / Sideloadly / SideStore)
         working-directory: ios/App
         run: |
