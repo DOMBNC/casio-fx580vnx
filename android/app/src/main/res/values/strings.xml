@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">fx-580VN X</string>
+    <string name="title_activity_main">fx-580VN X</string>
+    <string name="package_name">com.casio.fx580vnx</string>
+    <string name="custom_url_scheme">com.casio.fx580vnx</string>
+</resources>

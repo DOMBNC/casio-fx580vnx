@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#16181c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="fx-580VN X" />
+  <meta name="description" content="Máy tính khoa học CASIO fx-580VN X CLASSWIZ mô phỏng đầy đủ tính năng cho điện thoại." />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <title>CASIO fx-580VN X</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="calc-shell" id="calcShell" aria-label="CASIO fx-580VN X">
+    <!-- Top Header Bezel -->
+    <header class="top-header">
+      <div class="brand-left">
+        <div class="casio-logo">CASIO</div>
+        <div class="model-row">
+          <span class="model-name">fx-580VN X</span>
+        </div>
+        <div class="classwiz-tag">CLASSWIZ</div>
+      </div>
+      <div class="brand-right">
+        <div class="solar-panel" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div class="natural-tag">NATURAL-V.P.A.M.</div>
+      </div>
+    </header>
+
+    <!-- LCD Display Frame -->
+    <section class="lcd-bezel">
+      <div class="lcd-screen" id="lcdScreen">
+        <!-- Status Bar -->
+        <div class="lcd-status" id="lcdStatus">
+          <span class="st-badge" id="stShift">S</span>
+          <span class="st-badge" id="stAlpha">A</span>
+          <span class="st-badge" id="stMem">M</span>
+          <span class="st-badge" id="stSto">STO</span>
+          <span class="st-pill active" id="stAngle">D</span>
+          <span class="st-pill" id="stFmt">Norm</span>
+          <span class="st-pill active" id="stMath">Math</span>
+          <span class="st-mode" id="stMode"></span>
+          <span class="st-arrows" id="stArrows"></span>
+        </div>
+
+        <!-- Main Calculate / Expression View -->
+        <div class="lcd-main" id="lcdMain">
+          <div class="lcd-expr-wrap" id="lcdExprWrap">
+            <div class="lcd-expr" id="lcdExpr"><span class="cursor"></span></div>
+          </div>
+          <div class="lcd-result-wrap">
+            <div class="lcd-result-sub" id="lcdResultSub"></div>
+            <div class="lcd-result" id="lcdResult">0</div>
+          </div>
+        </div>
+
+        <!-- Overlay Views (MENU, SETUP, OPTN, EQN, TABLE, STAT, MATRIX, VECTOR, BASE-N, etc.) -->
+        <div class="lcd-overlay hidden" id="lcdOverlay"></div>
+      </div>
+    </section>
+
+    <!-- Silver Divider Line -->
+    <div class="bezel-accent"></div>
+
+    <!-- Keypad Area -->
+    <section class="keypad">
+      <!-- Top Control Cluster + D-Pad -->
+      <div class="cluster-top">
+        <div class="cluster-side">
+          <div class="key-pair">
+            <div class="key-cell">
+              <div class="key-labels"><span class="lbl-s">&nbsp;</span></div>
+              <button class="k k-round k-shift" data-key="SHIFT">SHIFT</button>
+            </div>
+            <div class="key-cell">
+              <div class="key-labels"><span class="lbl-a">&nbsp;</span></div>
+              <button class="k k-round k-alpha" data-key="ALPHA">ALPHA</button>
+            </div>
+          </div>
+          <div class="key-pair">
+            <div class="key-cell">
+              <div class="key-labels"><span class="lbl-s">QR</span></div>
+              <button class="k k-fn" data-key="OPTN">OPTN</button>
+            </div>
+            <div class="key-cell">
+              <div class="key-labels"><span class="lbl-s">SOLVE</span><span class="lbl-a">=</span></div>
+              <button class="k k-fn" data-key="CALC">CALC</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Iconic Metallic Silver D-Pad -->
+        <div class="dpad-wrap">
+          <div class="dpad">
+            <button class="dpad-btn dpad-up" data-key="UP" aria-label="Lên">▲</button>
+            <button class="dpad-btn dpad-down" data-key="DOWN" aria-label="Xuống">▼</button>
+            <button class="dpad-btn dpad-left" data-key="LEFT" aria-label="Trái">◀</button>
+            <button class="dpad-btn dpad-right" data-key="RIGHT" aria-label="Phải">▶</button>
+            <div class="dpad-center">REPLAY</div>
+          </div>
+        </div>
+
+        <div class="cluster-side">
+          <div class="key-pair">
+            <div class="key-cell">
+              <div class="key-labels"><span class="lbl-s">SETUP</span></div>
+              <button class="k k-round k-menu" data-key="MENU">MENU</button>
+            </div>
+            <div class="key-cell">
+              <div class="key-labels"><span class="lbl-s">&nbsp;</span></div>
+              <button class="k k-round k-on" data-key="ON">ON</button>
+            </div>
+          </div>
+          <div class="key-pair">
+            <div class="key-cell">
+              <div class="key-labels"><span class="lbl-s">d/dx</span><span class="lbl-a">:</span></div>
+              <button class="k k-fn" data-key="INT">∫<sub>□</sub><sup>□</sup></button>
+            </div>
+            <div class="key-cell">
+              <div class="key-labels"><span class="lbl-s">Σ</span><span class="lbl-a">x</span></div>
+              <button class="k k-fn k-italic" data-key="VARX">x</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scientific Function Grid (3 rows x 6 columns) -->
+      <div class="fn-grid">
+        <!-- Row 1 -->
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">□<sup>□</sup>/<sub>□</sub></span></div>
+          <button class="k k-fn" data-key="FRAC"><span class="ic-frac"><span>□</span><span>□</span></span></button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">∛□</span></div>
+          <button class="k k-fn" data-key="SQRT">√□</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">x³</span><span class="lbl-a">DEC</span></div>
+          <button class="k k-fn" data-key="SQ">x²</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s"><sup>□</sup>√□</span><span class="lbl-a">HEX</span></div>
+          <button class="k k-fn" data-key="POW">x<sup>□</sup></button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">10<sup>□</sup></span><span class="lbl-a">BIN</span></div>
+          <button class="k k-fn" data-key="LOGB">log<sub>□</sub>□</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">e<sup>□</sup></span><span class="lbl-a">OCT</span></div>
+          <button class="k k-fn" data-key="LN">ln</button>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">∠</span><span class="lbl-a">A</span></div>
+          <button class="k k-fn" data-key="NEG">(−)</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">FACT</span><span class="lbl-a">B</span></div>
+          <button class="k k-fn" data-key="DMS">° ' "</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">x!</span><span class="lbl-a">C</span></div>
+          <button class="k k-fn" data-key="INV">x<sup>−1</sup></button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">sin<sup>−1</sup></span><span class="lbl-a">D</span></div>
+          <button class="k k-fn" data-key="SIN">sin</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">cos<sup>−1</sup></span><span class="lbl-a">E</span></div>
+          <button class="k k-fn" data-key="COS">cos</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">tan<sup>−1</sup></span><span class="lbl-a">F</span></div>
+          <button class="k k-fn" data-key="TAN">tan</button>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">RECALL</span><span class="lbl-a">log</span></div>
+          <button class="k k-fn" data-key="STO">STO</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">Abs</span><span class="lbl-a">i</span></div>
+          <button class="k k-fn" data-key="ENG">ENG</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">%</span></div>
+          <button class="k k-fn" data-key="LPAREN">(</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">,</span><span class="lbl-a">x</span></div>
+          <button class="k k-fn" data-key="RPAREN">)</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">a<sup>b</sup>/<sub>c</sub>⇔<sup>d</sup>/<sub>c</sub></span><span class="lbl-a">y</span></div>
+          <button class="k k-fn" data-key="SD">S⇔D</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">M−</span><span class="lbl-a">M</span></div>
+          <button class="k k-fn" data-key="MPLUS">M+</button>
+        </div>
+      </div>
+
+      <!-- Numeric & Operator Pad (4 rows x 5 columns) -->
+      <div class="num-grid">
+        <!-- Row 1 -->
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">CONST</span></div>
+          <button class="k k-num" data-key="7">7</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">CONV</span></div>
+          <button class="k k-num" data-key="8">8</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">RESET</span></div>
+          <button class="k k-num" data-key="9">9</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">INS</span></div>
+          <button class="k k-del" data-key="DEL">DEL</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">OFF</span></div>
+          <button class="k k-ac" data-key="AC">AC</button>
+        </div>
+
+        <!-- Row 2 -->
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">GCD</span></div>
+          <button class="k k-num" data-key="4">4</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">LCM</span></div>
+          <button class="k k-num" data-key="5">5</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">hyp</span></div>
+          <button class="k k-num" data-key="6">6</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">nPr</span></div>
+          <button class="k k-op" data-key="MUL">×</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">nCr</span></div>
+          <button class="k k-op" data-key="DIV">÷</button>
+        </div>
+
+        <!-- Row 3 -->
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">&nbsp;</span></div>
+          <button class="k k-num" data-key="1">1</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">&nbsp;</span></div>
+          <button class="k k-num" data-key="2">2</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">&nbsp;</span></div>
+          <button class="k k-num" data-key="3">3</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">Pol</span></div>
+          <button class="k k-op" data-key="ADD">+</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">Rec</span></div>
+          <button class="k k-op" data-key="SUB">−</button>
+        </div>
+
+        <!-- Row 4 -->
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">Rnd</span></div>
+          <button class="k k-num" data-key="0">0</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">Ran#</span><span class="lbl-a">RanInt</span></div>
+          <button class="k k-num" data-key="DOT">.</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">π</span><span class="lbl-a">e</span></div>
+          <button class="k k-num k-exp" data-key="EXP">×10<sup>x</sup></button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">PreAns</span></div>
+          <button class="k k-num k-ans" data-key="ANS">Ans</button>
+        </div>
+        <div class="key-cell">
+          <div class="key-labels"><span class="lbl-s">≈</span></div>
+          <button class="k k-eq" data-key="EQ">=</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

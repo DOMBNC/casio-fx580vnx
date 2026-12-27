@@ -1,0 +1,17 @@
+{
+  "name": "casio-fx580vnx",
+  "version": "1.0.0",
+  "description": "CASIO fx-580VN X CLASSWIZ Mobile App (Android & iOS)",
+  "private": true,
+  "scripts": {
+    "test": "node test-engine.mjs",
+    "sync": "npx cap sync",
+    "android:apk": "cd android && .\\gradlew.bat assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^8.7.2",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  }
+}

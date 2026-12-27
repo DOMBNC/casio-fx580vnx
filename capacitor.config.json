@@ -1,0 +1,12 @@
+{
+  "appId": "com.casio.fx580vnx",
+  "appName": "fx-580VN X",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#111318"
+  },
+  "ios": {
+    "backgroundColor": "#111318",
+    "contentInset": "never"
+  }
+}
