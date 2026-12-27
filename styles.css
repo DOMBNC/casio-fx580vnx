@@ -297,21 +297,45 @@ html, body {
 .lcd-result::-webkit-scrollbar { display: none; }
 
 /* Natural Textbook Math Rendering */
-.m-frac {
+.m-frac, .in-frac {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   vertical-align: middle;
-  margin: 0 2px;
+  margin: 0 3px;
+  line-height: 1.08;
+}
+.m-frac {
   font-size: 0.78em;
-  line-height: 1.05;
 }
-.m-num {
-  border-bottom: 1.5px solid var(--lcd-ink);
-  padding: 0 3px 1px;
+.in-frac {
+  font-size: 0.82em;
 }
-.m-den {
-  padding: 1px 3px 0;
+.m-num, .in-num {
+  border-bottom: 1.8px solid var(--lcd-ink);
+  padding: 0 4px 2px;
+  min-width: 14px;
+  text-align: center;
+}
+.m-den, .in-den {
+  padding: 2px 4px 0;
+  min-width: 14px;
+  text-align: center;
+}
+.in-num, .in-den {
+  cursor: pointer;
+}
+.in-box {
+  display: inline-block;
+  width: 0.65em;
+  height: 0.85em;
+  border: 1.2px dashed rgba(23, 32, 23, 0.7);
+  border-radius: 1px;
+  vertical-align: middle;
+}
+.in-box.active {
+  border-style: solid;
+  background: rgba(23, 32, 23, 0.08);
 }
 .m-sqrt {
   display: inline-flex;

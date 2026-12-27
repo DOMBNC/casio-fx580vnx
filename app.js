@@ -144,10 +144,79 @@ function escapeHTML(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// Internal delimiters for Natural-V.P.A.M. vertical stacked fractions
+const F_OPEN = '\uE001';
+const F_MID = '\uE002';
+const F_CLOSE = '\uE003';
+
+function toEvalExpr(s) {
+  return s
+    .replaceAll(F_OPEN, '((')
+    .replaceAll(F_MID, ')/(')
+    .replaceAll(F_CLOSE, '))');
+}
+
+function findEnclosingFraction(s, pos) {
+  // Find innermost [F_OPEN .. F_MID .. F_CLOSE] enclosing pos
+  const stack = [];
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === F_OPEN) {
+      stack.push({ open: i, mid: -1, close: -1 });
+    } else if (s[i] === F_MID && stack.length > 0) {
+      stack[stack.length - 1].mid = i;
+    } else if (s[i] === F_CLOSE && stack.length > 0) {
+      const top = stack.pop();
+      top.close = i;
+      if (pos > top.open && pos <= top.close) {
+        return top;
+      }
+    }
+  }
+  return null;
+}
+
+function renderMathRange(s, start, end, cursorPos, sepAfter) {
+  let html = '';
+  let i = start;
+  while (i < end) {
+    if (i === cursorPos) html += '<span class="cursor"></span>';
+    if (s[i] === F_OPEN) {
+      // Find matching F_MID and F_CLOSE
+      let depth = 1, mid = -1, close = -1;
+      for (let j = i + 1; j < end; j++) {
+        if (s[j] === F_OPEN) depth++;
+        else if (s[j] === F_MID && depth === 1) mid = j;
+        else if (s[j] === F_CLOSE) {
+          depth--;
+          if (depth === 0) { close = j; break; }
+        }
+      }
+      if (mid !== -1 && close !== -1) {
+        const numEmpty = mid === i + 1;
+        const denEmpty = close === mid + 1;
+        const numActive = cursorPos === i + 1;
+        const denActive = cursorPos === mid + 1;
+        const numContent = numEmpty
+          ? (numActive ? '<span class="cursor"></span><span class="in-box active"></span>' : '<span class="in-box"></span>')
+          : renderMathRange(s, i + 1, mid, cursorPos, sepAfter) + (cursorPos === mid ? '<span class="cursor"></span>' : '');
+        const denContent = denEmpty
+          ? (denActive ? '<span class="cursor"></span><span class="in-box active"></span>' : '<span class="in-box"></span>')
+          : renderMathRange(s, mid + 1, close, cursorPos, sepAfter) + (cursorPos === close ? '<span class="cursor"></span>' : '');
+        html += `<span class="in-frac"><span class="in-num" data-pos="${mid}">${numContent}</span><span class="in-den" data-pos="${close}">${denContent}</span></span>`;
+        i = close + 1;
+        continue;
+      }
+    }
+    html += escapeHTML(s[i]);
+    if (sepAfter.has(i)) html += '<span class="d-sep"> </span>';
+    i++;
+  }
+  return html;
+}
+
 function renderExpr() {
   const s = state.expr;
   const sep = state.numFmt.digitSep !== false;
-  // Find positions where a 3-digit separator space should appear after character idx
   const sepAfter = new Set();
   if (sep) {
     let i = 0;
@@ -169,15 +238,20 @@ function renderExpr() {
     }
   }
 
-  let html = '';
-  for (let idx = 0; idx <= s.length; idx++) {
-    if (idx === state.cursor) html += '<span class="cursor"></span>';
-    if (idx < s.length) {
-      html += escapeHTML(s[idx]);
-      if (sepAfter.has(idx)) html += '<span class="d-sep"> </span>';
-    }
-  }
+  let html = renderMathRange(s, 0, s.length, state.cursor, sepAfter);
+  if (state.cursor === s.length) html += '<span class="cursor"></span>';
   lcdExpr.innerHTML = html;
+
+  // Allow tapping numerator/denominator directly on touchscreen
+  lcdExpr.querySelectorAll('.in-num, .in-den').forEach(el => {
+    el.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      state.justEvaluated = false;
+      state.cursor = Number(el.dataset.pos);
+      renderExpr();
+    });
+  });
+
   const curEl = lcdExpr.querySelector('.cursor');
   if (curEl) curEl.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
@@ -985,7 +1059,7 @@ function openSolveDialog() {
   $('solveGo').addEventListener('click', () => {
     try {
       const x0 = Number($('solveX0').value) || 0;
-      const res = solveEquation(state.expr, x0, {
+      const res = solveEquation(toEvalExpr(state.expr), x0, {
         angleMode: state.angleMode,
         vars: state.vars,
         ans: state.ans,
@@ -1023,7 +1097,7 @@ function evaluateCurrent(forceApprox = false) {
   const raw = state.expr.trim();
   if (!raw) return;
   try {
-    const val = evaluate(raw, {
+    const val = evaluate(toEvalExpr(raw), {
       angleMode: state.angleMode,
       complexMode: state.mode === 'CMPLX',
       vars: state.vars,
@@ -1166,26 +1240,40 @@ function handleKey(key) {
     return;
   }
   if (key === 'UP') {
+    const fr = findEnclosingFraction(state.expr, state.cursor);
+    if (fr && state.cursor > fr.mid) {
+      state.justEvaluated = false;
+      state.cursor = fr.mid;
+      renderExpr();
+      return;
+    }
     if (state.history.length > 0) {
       state.historyIdx = Math.max(0, state.historyIdx - 1);
       const item = state.history[state.historyIdx];
       state.expr = item.expr;
       state.cursor = state.expr.length;
       state.lastResult = item.result;
-      state.lastResultExact = typeof item.result === 'number' ? toExactDisplay(item.result) : null;
+      state.lastResultExact = typeof item.result === 'number' ? toExactDisplay(item.result, state.numFmt.digitSep !== false) : null;
       state.justEvaluated = true;
       renderAll();
     }
     return;
   }
   if (key === 'DOWN') {
+    const fr = findEnclosingFraction(state.expr, state.cursor);
+    if (fr && state.cursor <= fr.mid) {
+      state.justEvaluated = false;
+      state.cursor = fr.close;
+      renderExpr();
+      return;
+    }
     if (state.history.length > 0 && state.historyIdx < state.history.length - 1) {
       state.historyIdx++;
       const item = state.history[state.historyIdx];
       state.expr = item.expr;
       state.cursor = state.expr.length;
       state.lastResult = item.result;
-      state.lastResultExact = typeof item.result === 'number' ? toExactDisplay(item.result) : null;
+      state.lastResultExact = typeof item.result === 'number' ? toExactDisplay(item.result, state.numFmt.digitSep !== false) : null;
       state.justEvaluated = true;
       renderAll();
     }
@@ -1214,7 +1302,32 @@ function handleKey(key) {
   }
 
   // Scientific row 1
-  if (key === 'FRAC') { insertText('()/()', -4); return; }
+  if (key === 'FRAC') {
+    if (state.justEvaluated) {
+      state.expr = '';
+      state.cursor = 0;
+      state.justEvaluated = false;
+    }
+    if (isShift) {
+      // Mixed fraction: whole + fraction
+      insertText(`+${F_OPEN}${F_MID}${F_CLOSE}`, -2);
+      return;
+    }
+    // Like real Casio fx-580VN X: if digits/variable immediately precede cursor, pull them into numerator!
+    const before = state.expr.slice(0, state.cursor);
+    const m = before.match(/([0-9.]+|[A-FxyMπe])$/);
+    if (m) {
+      const numText = m[1];
+      const startPos = state.cursor - numText.length;
+      state.expr = state.expr.slice(0, startPos) + F_OPEN + numText + F_MID + F_CLOSE + state.expr.slice(state.cursor);
+      state.cursor = startPos + 1 + numText.length + 1; // inside denominator
+    } else {
+      state.expr = before + F_OPEN + F_MID + F_CLOSE + state.expr.slice(state.cursor);
+      state.cursor = before.length + 1; // inside numerator
+    }
+    renderExpr();
+    return;
+  }
   if (key === 'SQRT') { insertText(isShift ? 'cbrt(' : '√('); return; }
   if (key === 'SQ') { insertText(isShift ? '³' : '²'); return; }
   if (key === 'POW') { insertText(isShift ? 'nthrt(,)' : '^(', isShift ? -2 : 0); return; }
@@ -1325,6 +1438,20 @@ function handleKey(key) {
   if (key === 'DEL') {
     if (state.justEvaluated) { state.justEvaluated = false; }
     if (state.cursor > 0) {
+      const ch = state.expr[state.cursor - 1];
+      if (ch === F_OPEN || ch === F_MID || ch === F_CLOSE) {
+        // Unwrap enclosing fraction cleanly so brackets never break
+        const probe = ch === F_CLOSE ? state.cursor - 1 : state.cursor;
+        const fr = findEnclosingFraction(state.expr, probe);
+        if (fr) {
+          const num = state.expr.slice(fr.open + 1, fr.mid);
+          const den = state.expr.slice(fr.mid + 1, fr.close);
+          state.expr = state.expr.slice(0, fr.open) + num + den + state.expr.slice(fr.close + 1);
+          state.cursor = fr.open + num.length;
+          renderExpr();
+          return;
+        }
+      }
       state.expr = state.expr.slice(0, state.cursor - 1) + state.expr.slice(state.cursor);
       state.cursor--;
       renderExpr();
