@@ -362,12 +362,15 @@ export function tokenize(expr) {
     const ch = s[i];
     if (/\s/.test(ch)) { i++; continue; }
 
-    // Number (including decimal)
+    // Number (including decimal — reject multiple dots like 1..2 or lone '.')
     if (/[0-9.]/.test(ch)) {
       let numStr = '';
+      let dots = 0;
       while (i < s.length && /[0-9.]/.test(s[i])) {
+        if (s[i] === '.') dots++;
         numStr += s[i++];
       }
+      if (dots > 1 || numStr === '.') throw new Error('Syntax ERROR');
       // Scientific E notation
       if (i < s.length && (s[i] === 'E')) {
         numStr += 'e'; i++;
