@@ -551,13 +551,31 @@ function openResetMenu() {
 }
 
 // ==================== MODE 3: BASE-N ====================
+function parseBaseInput(raw, radix) {
+  const clean = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!clean) return 0;
+  const re = radix === 2 ? /^-?[01]+$/ : radix === 8 ? /^-?[0-7]+$/ : radix === 10 ? /^-?[0-9]+$/ : /^-?[0-9A-F]+$/;
+  if (!re.test(clean)) return NaN;
+  return parseInt(clean, radix);
+}
+
+function updateBaseOutputs(val) {
+  const v = Math.trunc(val);
+  const u32 = v >>> 0;
+  const decEl = $('baseOutDec'), hexEl = $('baseOutHex'), binEl = $('baseOutBin'), octEl = $('baseOutOct');
+  if (decEl) decEl.textContent = String(v);
+  if (hexEl) hexEl.textContent = u32.toString(16).toUpperCase();
+  if (binEl) binEl.textContent = u32.toString(2);
+  if (octEl) octEl.textContent = u32.toString(8);
+}
+
 function openBaseN() {
   const v = Math.trunc(state.baseVal);
   const u32 = v >>> 0;
   showOverlay(`
     <div class="ov-title">
       <span>BASE-N (${baseName(state.baseRadix)})</span>
-      <span>AC: Đổi sang Tính toán</span>
+      <span style="font-size:9px">x²:DEC x□:HEX log:BIN ln:OCT</span>
     </div>
     <div class="ov-form">
       <div class="ov-row">
@@ -570,27 +588,39 @@ function openBaseN() {
         <input class="ov-input wide" id="baseIn" value="${u32.toString(state.baseRadix).toUpperCase()}" placeholder="Nhập số..." />
         <button class="ov-btn" id="baseApply">Đổi</button>
       </div>
-      <div style="font-size:11px;line-height:1.35">
-        <div><b>DEC:</b> ${v}</div>
-        <div><b>HEX:</b> ${u32.toString(16).toUpperCase()}</div>
-        <div><b>BIN:</b> ${u32.toString(2)}</div>
-        <div><b>OCT:</b> ${u32.toString(8)}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;font-size:10.5px;line-height:1.25">
+        <div><b>DEC:</b> <span id="baseOutDec">${v}</span></div>
+        <div><b>HEX:</b> <span id="baseOutHex">${u32.toString(16).toUpperCase()}</span></div>
+        <div style="grid-column:span 2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>BIN:</b> <span id="baseOutBin">${u32.toString(2)}</span></div>
+        <div style="grid-column:span 2"><b>OCT:</b> <span id="baseOutOct">${u32.toString(8)}</span></div>
       </div>
     </div>
   `, 'BASE');
 
+  const syncFromInput = () => {
+    const parsed = parseBaseInput($('baseIn').value, state.baseRadix);
+    if (!Number.isNaN(parsed)) {
+      state.baseVal = parsed;
+      updateBaseOutputs(parsed);
+    }
+  };
+
   lcdOverlay.querySelectorAll('[data-b]').forEach(btn => {
     btn.addEventListener('click', () => {
+      syncFromInput();
       state.baseRadix = Number(btn.dataset.b);
       openBaseN();
     });
   });
+
+  $('baseIn').addEventListener('input', syncFromInput);
   const apply = () => {
-    const raw = $('baseIn').value.trim();
-    const parsed = parseInt(raw, state.baseRadix);
+    const parsed = parseBaseInput($('baseIn').value, state.baseRadix);
     if (!Number.isNaN(parsed)) {
       state.baseVal = parsed;
       openBaseN();
+    } else {
+      $('baseOutDec').textContent = 'Syntax ERROR';
     }
   };
   $('baseApply').addEventListener('click', apply);
@@ -1199,6 +1229,11 @@ function handleKey(key) {
       return;
     }
     if (state.overlay) {
+      if (state.overlay.type === 'BASE' && (state.baseVal !== 0 || ($('baseIn') && $('baseIn').value !== '0'))) {
+        state.baseVal = 0;
+        openBaseN();
+        return;
+      }
       closeOverlay();
       if (state.mode !== 'CALC' && state.mode !== 'CMPLX') {
         state.mode = 'CALC';
@@ -1234,8 +1269,51 @@ function handleKey(key) {
     return;
   }
 
-  // Handle physical calculator keypad inside ALL other overlays (EQN, DIST, MATRIX, STAT, TABLE, etc.)
+  // Handle physical calculator keypad inside ALL other overlays (EQN, DIST, MATRIX, STAT, TABLE, BASE, etc.)
   if (state.overlay) {
+    // Special BASE-N hardware keys: x²(DEC), x^□(HEX), log(BIN), ln(OCT), A-F hex digits!
+    if (state.overlay.type === 'BASE') {
+      const baseSwitch = { SQ: 10, POW: 16, LOGB: 2, LN: 8 };
+      if (baseSwitch[key]) {
+        const inp = $('baseIn');
+        if (inp) {
+          const parsed = parseBaseInput(inp.value, state.baseRadix);
+          if (!Number.isNaN(parsed)) state.baseVal = parsed;
+        }
+        state.baseRadix = baseSwitch[key];
+        openBaseN();
+        return;
+      }
+      const inp = $('baseIn');
+      if (inp) {
+        if (key === 'DEL') {
+          inp.value = inp.value.length > 1 ? inp.value.slice(0, -1) : '0';
+          inp.dispatchEvent(new Event('input'));
+          return;
+        }
+        if (key === 'EQ') {
+          $('baseApply')?.click();
+          return;
+        }
+        const hexLetters = { NEG: 'A', DMS: 'B', INV: 'C', SIN: 'D', COS: 'E', TAN: 'F' };
+        let ch = null;
+        if (/^[0-9]$/.test(key)) ch = key;
+        else if (hexLetters[key] && state.baseRadix === 16) ch = hexLetters[key];
+        if (ch !== null) {
+          const valid = (state.baseRadix === 2 && /[01]/.test(ch))
+            || (state.baseRadix === 8 && /[0-7]/.test(ch))
+            || (state.baseRadix === 10 && /[0-9]/.test(ch))
+            || (state.baseRadix === 16 && /[0-9A-F]/.test(ch));
+          if (valid) {
+            inp.value = inp.value === '0' ? ch : inp.value + ch;
+            inp.dispatchEvent(new Event('input'));
+          }
+          return;
+        }
+      }
+      return;
+    }
+
     // Numbered list menus (SETUP, OPTN, HYP, EQN, RESET, CONST, CONV)
     if (/^[1-9]$/.test(key) && !activeOverlayInput) {
       const items = lcdOverlay.querySelectorAll('.ov-item');
@@ -1264,15 +1342,20 @@ function handleKey(key) {
       const inp = activeOverlayInput;
       if (key === 'DEL') {
         inp.value = inp.value.slice(0, -1);
+        inp.dispatchEvent(new Event('input'));
         return;
       }
+      const alphaLetters = { NEG: 'A', DMS: 'B', INV: 'C', SIN: 'D', COS: 'E', TAN: 'F' };
       const keyCharMap = {
         '0': '0', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
-        DOT: '.', NEG: '-', SUB: '-', ADD: '+', MUL: '*', DIV: '/',
+        DOT: '.', NEG: isAlpha ? 'A' : '-', SUB: '-', ADD: '+', MUL: '*', DIV: '/',
         LPAREN: '(', RPAREN: isShift ? ',' : ')', VARX: 'x', POW: '^'
       };
-      if (keyCharMap[key] !== undefined) {
-        inp.value += keyCharMap[key];
+      const ch = isAlpha && alphaLetters[key] ? alphaLetters[key] : keyCharMap[key];
+      if (ch !== undefined) {
+        if (inp.value === '0' && /^[0-9]$/.test(ch)) inp.value = ch;
+        else inp.value += ch;
+        inp.dispatchEvent(new Event('input'));
         return;
       }
     }
