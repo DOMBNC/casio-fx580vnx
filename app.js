@@ -306,8 +306,11 @@ function renderAll() {
 }
 
 // ==================== OVERLAY HELPERS ====================
+let activeOverlayInput = null;
+
 function closeOverlay() {
   state.overlay = null;
+  activeOverlayInput = null;
   lcdOverlay.classList.add('hidden');
   lcdOverlay.innerHTML = '';
   renderStatus();
@@ -317,6 +320,12 @@ function showOverlay(html, type = 'generic') {
   state.overlay = { type };
   lcdOverlay.innerHTML = html;
   lcdOverlay.classList.remove('hidden');
+  const inputs = lcdOverlay.querySelectorAll('input.ov-input');
+  activeOverlayInput = inputs.length > 0 ? inputs[0] : null;
+  inputs.forEach(inp => {
+    inp.addEventListener('focus', () => { activeOverlayInput = inp; });
+    inp.addEventListener('pointerdown', () => { activeOverlayInput = inp; });
+  });
   renderStatus();
 }
 
@@ -1204,14 +1213,69 @@ function handleKey(key) {
     return;
   }
 
-  // Quick mode selection while MENU overlay is open
+  // Quick mode selection & D-pad navigation while MENU overlay is open
   if (state.overlay && state.overlay.type === 'MENU') {
-    const modeMap = { '1': 'CALC', '2': 'CMPLX', '3': 'BASE', '4': 'MATRIX', '5': 'VECTOR', '6': 'STAT', '7': 'DIST', '8': 'SHEET', '9': 'TABLE' };
+    const modeMap = {
+      '1': 'CALC', '2': 'CMPLX', '3': 'BASE', '4': 'MATRIX',
+      '5': 'VECTOR', '6': 'STAT', '7': 'DIST', '8': 'SHEET', '9': 'TABLE',
+      NEG: 'EQN', DMS: 'INEQ', INV: 'RATIO'
+    };
     if (modeMap[key]) { enterMode(modeMap[key]); return; }
+    const tiles = [...lcdOverlay.querySelectorAll('.ov-tile')];
+    let idx = tiles.findIndex(t => t.classList.contains('selected'));
+    if (idx < 0) idx = 0;
+    if (key === 'RIGHT') idx = (idx + 1) % tiles.length;
+    else if (key === 'LEFT') idx = (idx - 1 + tiles.length) % tiles.length;
+    else if (key === 'DOWN') idx = (idx + 4) % tiles.length;
+    else if (key === 'UP') idx = (idx - 4 + tiles.length) % tiles.length;
+    else if (key === 'EQ') { enterMode(tiles[idx].dataset.mode); return; }
+    else return;
+    tiles.forEach((t, i) => t.classList.toggle('selected', i === idx));
+    return;
   }
 
-  // If an interactive form overlay is open, let native inputs handle it
-  if (state.overlay && state.overlay.type !== 'MENU') {
+  // Handle physical calculator keypad inside ALL other overlays (EQN, DIST, MATRIX, STAT, TABLE, etc.)
+  if (state.overlay) {
+    // Numbered list menus (SETUP, OPTN, HYP, EQN, RESET, CONST, CONV)
+    if (/^[1-9]$/.test(key) && !activeOverlayInput) {
+      const items = lcdOverlay.querySelectorAll('.ov-item');
+      const target = items[Number(key) - 1];
+      if (target) { target.click(); return; }
+    }
+    // Press '=' to trigger the primary action button inside any mode overlay
+    if (key === 'EQ') {
+      const primaryBtn = lcdOverlay.querySelector(
+        '#distRun, #simSolve, #polySolve, #ineqSolve, #ratRun, #tblRun, #baseApply, #sheetEval, #calcGo, #solveGo, #stat1Btn, .ov-btn:not(.sec)'
+      );
+      if (primaryBtn) { primaryBtn.click(); return; }
+    }
+    // Navigate between input fields with UP / DOWN D-pad
+    const inputs = [...lcdOverlay.querySelectorAll('input.ov-input')];
+    if (inputs.length > 0 && (key === 'UP' || key === 'DOWN')) {
+      const curIdx = Math.max(0, inputs.indexOf(activeOverlayInput));
+      const nextIdx = key === 'DOWN' ? (curIdx + 1) % inputs.length : (curIdx - 1 + inputs.length) % inputs.length;
+      activeOverlayInput = inputs[nextIdx];
+      activeOverlayInput.focus();
+      activeOverlayInput.select();
+      return;
+    }
+    // Type into the active input using the calculator's own keypad!
+    if (activeOverlayInput) {
+      const inp = activeOverlayInput;
+      if (key === 'DEL') {
+        inp.value = inp.value.slice(0, -1);
+        return;
+      }
+      const keyCharMap = {
+        '0': '0', '1': '1', '2': '2', '3': '3', '4': '4', '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
+        DOT: '.', NEG: '-', SUB: '-', ADD: '+', MUL: '*', DIV: '/',
+        LPAREN: '(', RPAREN: isShift ? ',' : ')', VARX: 'x', POW: '^'
+      };
+      if (keyCharMap[key] !== undefined) {
+        inp.value += keyCharMap[key];
+        return;
+      }
+    }
     return;
   }
 

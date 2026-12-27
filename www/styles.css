@@ -364,10 +364,10 @@ html, body {
 
 .ov-title {
   font-weight: 800;
-  font-size: 11px;
+  font-size: 10.5px;
   border-bottom: 1px solid var(--lcd-ink);
-  padding-bottom: 2px;
-  margin-bottom: 4px;
+  padding-bottom: 1px;
+  margin-bottom: 3px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -377,14 +377,16 @@ html, body {
 .ov-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 3px;
+  grid-template-rows: repeat(3, 1fr);
+  gap: 2.5px;
   flex: 1;
+  min-height: 0;
 }
 
 .ov-tile {
   border: 1px solid rgba(23, 32, 23, 0.35);
   border-radius: 3px;
-  padding: 3px 2px;
+  padding: 1px 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -393,9 +395,11 @@ html, body {
   background: rgba(255, 255, 255, 0.14);
   font-family: var(--font-lcd);
   color: var(--lcd-ink);
-  font-size: 9.5px;
-  line-height: 1.15;
+  font-size: 8.5px;
+  line-height: 1.08;
   text-align: center;
+  min-height: 0;
+  overflow: hidden;
 }
 .ov-tile.selected, .ov-tile:active {
   background: var(--lcd-ink);
@@ -403,7 +407,7 @@ html, body {
 }
 .ov-tile-id {
   font-weight: 800;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .ov-list {
